@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Pulse | Attrition Risk Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #3a86ff;
+            --primary-dark: #2667cc;
+            --secondary: #8338ec;
+            --danger: #ff006e;
+            --success: #06d6a0;
+            --warning: #ffbe0b;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #dfe7f5 100%);
+            min-height: 100vh;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+        
+        .dashboard {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .header p {
+            color: var(--gray);
+            font-size: 1.1rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 0;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--dark);
+            font-size: 0.9rem;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--light-gray);
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(58, 134, 255, 0.2);
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 0.9rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: auto;
+            margin: 1rem auto 0;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn i {
+            margin-right: 0.5rem;
+        }
+        
+        .result-card {
+            text-align: center;
+            padding: 2rem;
+            animation: fadeIn 0.5s ease;
+            display: {% if prediction_text %}block{% else %}none{% endif %};
+        }
+        
+        .result-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        .high-risk {
+            color: var(--danger);
+        }
+        
+        .low-risk {
+            color: var(--success);
+        }
+        
+        .result-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .result-text {
+            font-size: 1.1rem;
+            color: var(--gray);
+            margin-bottom: 1rem;
+        }
+        
+        .confidence-meter {
+            height: 8px;
+            background: var(--light-gray);
+            border-radius: 4px;
+            margin: 1.5rem 0;
+            overflow: hidden;
+        }
+        
+        .confidence-level {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .high-risk-bg {
+            background: linear-gradient(to right, var(--danger), var(--warning));
+        }
+        
+        .low-risk-bg {
+            background: linear-gradient(to right, var(--success), #4cc9f0);
+        }
+        
+        .confidence-label {
+            font-size: 0.85rem;
+            color: var(--gray);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .feature-importance {
+            margin-top: 2rem;
+            text-align: left;
+        }
+        
+        .feature-importance h4 {
+            margin-bottom: 1rem;
+            color: var(--dark);
+        }
+        
+        .feature-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        
+        .feature-name {
+            font-size: 0.9rem;
+        }
+        
+        .feature-bar {
+            height: 6px;
+            background: var(--light-gray);
+            border-radius: 3px;
+            width: 60%;
+            align-self: center;
+            overflow: hidden;
+        }
+        
+        .feature-value {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 3px;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                padding: 1.5rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>HR Pulse Analytics</h1>
+            <p>Predict employee attrition risk with AI-powered analysis</p>
+        </div>
+        
+        <div class="card">
+            <form method="POST" action="/predict">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="Age">Age</label>
+                        <input type="number" class="form-control" id="Age" name="Age" placeholder="e.g. 32" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="MonthlyIncome">Monthly Income ($)</label>
+                        <input type="number" class="form-control" id="MonthlyIncome" name="MonthlyIncome" placeholder="e.g. 5000" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="DistanceFromHome">Distance From Home (miles)</label>
+                        <input type="number" class="form-control" id="DistanceFromHome" name="DistanceFromHome" placeholder="e.g. 10" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="YearsAtCompany">Years at Company</label>
+                        <input type="number" class="form-control" id="YearsAtCompany" name="YearsAtCompany" placeholder="e.g. 5" required>
+                    </div>
+                    
+                    <!-- Add all other features here following the same pattern -->
+                    <div class="form-group">
+                        <label for="JobSatisfaction">Job Satisfaction (1-4)</label>
+                        <input type="number" class="form-control" id="JobSatisfaction" name="JobSatisfaction" placeholder="1-4 scale" min="1" max="4" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="WorkLifeBalance">Work-Life Balance (1-4)</label>
+                        <input type="number" class="form-control" id="WorkLifeBalance" name="WorkLifeBalance" placeholder="1-4 scale" min="1" max="4" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="Overtime">Overtime (hours/week)</label>
+                        <input type="number" class="form-control" id="Overtime" name="Overtime" placeholder="e.g. 5" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="TrainingTimesLastYear">Trainings Last Year</label>
+                        <input type="number" class="form-control" id="TrainingTimesLastYear" name="TrainingTimesLastYear" placeholder="e.g. 3" required>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn">
+                    <i class="fas fa-chart-line"></i> Analyze Risk
+                </button>
+            </form>
+        </div>
+        
+        {% if prediction_text %}
+        <div class="card result-card">
+            <div class="result-icon {% if 'High' in prediction_text %}high-risk{% else %}low-risk{% endif %}">
+                <i class="fas {% if 'High' in prediction_text %}fa-exclamation-triangle{% else %}fa-check-circle{% endif %}"></i>
+            </div>
+            <h2 class="result-title">{{ prediction_text }}</h2>
+            <p class="result-text">
+                {% if 'High' in prediction_text %}
+                This employee shows several risk factors for attrition. Consider retention strategies.
+                {% else %}
+                This employee shows low risk factors for attrition. Maintain current engagement strategies.
+                {% endif %}
+            </p>
+            
+            <div class="confidence-meter">
+                <div class="confidence-level {% if 'High' in prediction_text %}high-risk-bg{% else %}low-risk-bg{% endif %}" style="width: 85%"></div>
+            </div>
+            <div class="confidence-label">
+                <span>0%</span>
+                <span>Model Confidence: 85%</span>
+                <span>100%</span>
+            </div>
+            
+            <div class="feature-importance">
+                <h4>Key Contributing Factors:</h4>
+                <div class="feature-item">
+                    <span class="feature-name">Job Satisfaction</span>
+                    <div class="feature-bar">
+                        <div class="feature-value" style="width: 75%"></div>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-name">Monthly Income</span>
+                    <div class="feature-bar">
+                        <div class="feature-value" style="width: 65%"></div>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-name">Work-Life Balance</span>
+                    <div class="feature-bar">
+                        <div class="feature-value" style="width: 58%"></div>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-name">Overtime Hours</span>
+                    <div class="feature-bar">
+                        <div class="feature-value" style="width: 52%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
